@@ -43,3 +43,18 @@ depois de alguns minutos, encerra o app: a música para. O app também abria o n
 - Fabricantes com economia de bateria agressiva (Xiaomi, Samsung e outros) podem encerrar apps mesmo com serviço em primeiro
   plano. Nesses aparelhos, em Configurações → Apps → Aggilli Music → Bateria, escolha "Sem restrições".
 - Os controles da tela de bloqueio e do Bluetooth usam a notificação; ainda não há uma `MediaSession` nativa.
+
+## Compilar sem GitHub Actions (28/12/2026)
+As Actions da conta pararam ("The job was not started because your account is locked due to a billing issue"):
+desde `ee37556` nenhuma compilação roda no GitHub. O APK passa a ser compilado no próprio Debian, que já tinha Java 21,
+Android SDK 35 e Gradle 8.10.2 (usados pelo `aggilli-music-android-v2`):
+
+```sh
+bash ~/projetos/compilar-apk-aggilli-music.sh bd49e61   # como gilliard, não root
+```
+O script (`scripts/build-android-apk-debian.sh`) clona o commit numa pasta própria (`~/projetos/aggilli-music-apk-build`) e
+grava o APK em `~/projetos/aggilli-music-apk/AggilliMusic-<versão>-<commit>.apk`.
+
+**Assinatura:** o APK é assinado com a chave de debug do usuário gilliard no Debian. Se o app instalado no celular veio do
+GitHub Actions (outra chave), o Android recusa atualizar por cima ("pacote conflita"): desinstale o app antigo antes.
+Favoritos e playlists ficam no armazenamento do WebView e se perdem nessa troca.
