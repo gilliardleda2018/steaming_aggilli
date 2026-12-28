@@ -104,8 +104,9 @@ de 100 MiB (ex.: "PINK FLOYD STYLE MEDITATION²", 80 min, daria ~110 MiB) e a fa
   Até ~72 min continua 192 kbps; 80 min → 160 kbps (~92 MiB); 2 h → 96 kbps (~82 MiB). O log mostra `BITRATE <n> kbps ...`.
 - Acima de ~3,6 h nem 64 kbps cabe: a faixa é descartada com `SKIP too long for upload limit`.
 - Todo descarte é gravado no estado (`/var/lib/aggilli-music/nextcloud-azura-state.json`) com o etag do arquivo:
-  não é baixado de novo, mas uma nova versão do arquivo (etag diferente) é tentada outra vez.
-- O limite de 100 MiB e o padrão de 192 kbps não mudaram. MP3 enviados como MP3 não são reconvertidos.
+  não é baixado de novo. É tentado outra vez se o arquivo mudar (etag diferente) ou se o limite de upload aumentar desde o descarte (`RETRY after upload limit change`).
+- O padrão de 192 kbps não mudou. O limite padrão continua 100 MiB, mas agora é configurável por `AGGILLI_UPLOAD_LIMIT_MB` (em `/etc/aggilli-music/nextcloud-sync.env`) e deve ser igual ao `PHP_MAX_FILE_SIZE` do AzuraCast (`/var/azuracast/azuracast.env`).
+- Se o AzuraCast recusar com 413 (limite dele menor), a faixa é registrada como descartada e a rodada continua; antes o erro abortava a rodada e bloqueava todas as faixas seguintes. MP3 enviados como MP3 não são reconvertidos.
 - Testes: `tests/test_sync_bitrate.py`.
 
 **Implantação:** `bash deploy-sync-code.sh <commit>` (mesmo procedimento da seção anterior). Desfazer: `--rollback`.

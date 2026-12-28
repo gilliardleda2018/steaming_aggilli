@@ -51,8 +51,16 @@ def importable(name):
     return Path(name).suffix.lower() in SOURCE_EXTENSIONS
 
 
-# AzuraCast upload limit used by this deployment (unchanged).
-UPLOAD_LIMIT_BYTES = 100 * 1024**2
+# AzuraCast upload limit. Must match PHP_MAX_FILE_SIZE in /var/azuracast/azuracast.env;
+# override with AGGILLI_UPLOAD_LIMIT_MB in /etc/aggilli-music/nextcloud-sync.env. Default unchanged.
+def _upload_limit_bytes():
+    raw = os.environ.get("AGGILLI_UPLOAD_LIMIT_MB", "100").strip()
+    if not raw.isdecimal() or not 1 <= int(raw) <= 4096:
+        raise RuntimeError("AGGILLI_UPLOAD_LIMIT_MB must be 1..4096")
+    return int(raw) * 1024**2
+
+
+UPLOAD_LIMIT_BYTES = _upload_limit_bytes()
 # MP3 bitrates tried from best to smallest; 192 kbps stays the default.
 MP3_BITRATES_KBPS = (192, 160, 128, 112, 96, 80, 64)
 
@@ -208,8 +216,13 @@ def save_state(state):
 def record_skip(state, name, etag, reason):
     """Remember a skipped file by etag so it is not downloaded every 15 min.
     A new version of the file (new etag) is tried again."""
-    state[name] = {"etag": etag, "skipped": reason}
+    state[name] = {"etag": etag, "skipped": reason, "limit_mb": UPLOAD_LIMIT_BYTES // 1024**2}
     save_state(state)
+
+
+def should_retry_skip(entry):
+    """A skipped file is retried when the upload limit was raised since the skip."""
+    return UPLOAD_LIMIT_BYTES // 1024**2 > int(entry.get("limit_mb") or 0)
 
 
 def main():
@@ -249,11 +262,13 @@ def main():
                     print(f"SKIP exists: {output}", flush=True)
                 continue
             if name in state and state[name].get("etag") == etag:
-                if state[name].get("skipped"):
-                    print(f"SKIP {state[name]['skipped']} (recorded): {output}", flush=True)
-                else:
+                if not state[name].get("skipped"):
                     print(f"SKIP exists: {output}", flush=True)
-                continue
+                    continue
+                if not should_retry_skip(state[name]):
+                    print(f"SKIP {state[name]['skipped']} (recorded): {output}", flush=True)
+                    continue
+                print(f"RETRY after upload limit change: {output}", flush=True)
             print(f"SYNC: {name} -> {output}", flush=True)
             with tempfile.TemporaryDirectory(prefix="aggilli-sync-") as td:
                 source = Path(td) / name
@@ -276,6 +291,14 @@ def main():
                     continue
                 with source.open("rb") as stream:
                     response = azura.post(AZURA + "/files/upload", headers=headers, files={"file": (output, stream, "audio/mpeg")})
+                if response.status_code == 413:
+                    # AzuraCast's own limit is lower than ours: record and move on,
+                    # instead of aborting the run and blocking every later file.
+                    mib = source.stat().st_size / 1024**2
+                    print(f"SKIP rejected by AzuraCast (413, {mib:.0f} MiB; raise PHP_MAX_FILE_SIZE "
+                          f"or set AGGILLI_UPLOAD_LIMIT_MB): {output}", flush=True)
+                    record_skip(state, name, etag, "rejected by AzuraCast (413)")
+                    continue
                 response.raise_for_status()
                 uploaded = response.json()
                 if not isinstance(uploaded, dict):
