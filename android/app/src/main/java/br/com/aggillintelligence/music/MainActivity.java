@@ -14,19 +14,42 @@ import android.webkit.WebViewClient;
 import android.webkit.WebSettings;
 import android.webkit.WebResourceRequest;
 import android.content.Intent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.os.Build;
 import android.net.Uri;
 import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.Arrays;
 import java.util.Locale;
 import org.json.JSONException;
 import org.json.JSONObject;
 public class MainActivity extends Activity {
  private WebView web;
- private static final String HOME="https://server.taila400aa.ts.net/music/";
- private static final String ORIGIN="https://server.taila400aa.ts.net";
+ // AGGILLI_ANDROID_BACKGROUND_V1: endereço atual do servidor na Tailscale (tuntum).
+ // O nome antigo (server) continua aceito para links e para a ponte.
+ private static final String HOST="tuntum.taila400aa.ts.net";
+ private static final String HOME="https://"+HOST+"/music/";
+ private static final Set<String> ORIGINS=new HashSet<>(Arrays.asList(
+  "https://"+HOST,"https://server.taila400aa.ts.net"));
+ private static final int NOTIFY_REQUEST=42;
+ // Ponte de reprodução: o player avisa quando toca/pausa e recebe os botões da notificação.
+ private JavaScriptReplyProxy playbackReply;
+ private boolean askedNotifications;
+ private final BroadcastReceiver playbackCommands=new BroadcastReceiver(){
+  @Override public void onReceive(Context context,Intent intent){
+   String command=intent.getStringExtra(PlaybackService.EXTRA_COMMAND);
+   if(command==null||playbackReply==null)return;
+   if("stop".equals(command))PlaybackService.stop(MainActivity.this);
+   playbackReply.postMessage(command);
+  }
+ };
  private static final int MIC_REQUEST=41;
  // Ponte de voz: o WebView do Android não reconhece fala pela Web Speech API.
  private SpeechRecognizer recognizer;
@@ -46,17 +69,19 @@ public class MainActivity extends Activity {
   settings.setAllowFileAccess(false);
   settings.setAllowContentAccess(false);
   web.setWebChromeClient(new WebChromeClient());
+  // Segundo plano: o Android não rebaixa o processo do WebView quando ele sai da tela.
+  web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT,false);
   web.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
     Uri uri=request.getUrl();
-    if("https".equals(uri.getScheme()) && "server.taila400aa.ts.net".equals(uri.getHost())) return false;
+    if("https".equals(uri.getScheme()) && ORIGINS.contains("https://"+uri.getHost())) return false;
     try {startActivity(new Intent(Intent.ACTION_VIEW,uri));} catch(Exception ignored){}
     return true;
    }
   });
   if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
    // Só a página principal do player recebe a ponte; iframes, como o do YouTube, ficam de fora.
-   WebViewCompat.addWebMessageListener(web,"AggilliVoice",Collections.singleton(ORIGIN),
+   WebViewCompat.addWebMessageListener(web,"AggilliVoice",ORIGINS,
     (view,message,sourceOrigin,isMainFrame,replyProxy)->{
      if(!isMainFrame||message.getData()==null)return;
      voiceReply=replyProxy;
@@ -66,6 +91,17 @@ public class MainActivity extends Activity {
      else if(data.startsWith("say:"))say(data.substring(4));
     });
   }
+  if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
+   WebViewCompat.addWebMessageListener(web,"AggilliPlayback",ORIGINS,
+    (view,message,sourceOrigin,isMainFrame,replyProxy)->{
+     if(!isMainFrame||message.getData()==null)return;
+     playbackReply=replyProxy;
+     onPlaybackState(message.getData());
+    });
+  }
+  IntentFilter filter=new IntentFilter(PlaybackService.ACTION_COMMAND);
+  if(Build.VERSION.SDK_INT>=33)registerReceiver(playbackCommands,filter,Context.RECEIVER_NOT_EXPORTED);
+  else registerReceiver(playbackCommands,filter);
   if(state==null) {
    web.loadUrl(Uri.parse(HOME).buildUpon()
     .appendQueryParameter("appVersion", BuildConfig.VERSION_NAME).build().toString());
@@ -162,10 +198,30 @@ public class MainActivity extends Activity {
   if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)startVoice();
   else sendVoice("error","denied");
  }
+ // O WebView não é pausado aqui: o som continua com o app em segundo plano.
  @Override protected void onPause(){cancelVoice();super.onPause();}
+ private void onPlaybackState(String data){
+  try{
+   JSONObject json=new JSONObject(data);
+   if(!"state".equals(json.optString("type")))return;
+   boolean playing=json.optBoolean("playing");
+   String title=json.optString("title","Aggilli Music");
+   if(playing)askNotificationPermission();
+   PlaybackService.update(this,playing,title);
+  }catch(JSONException|RuntimeException ignored){}
+ }
+ private void askNotificationPermission(){
+  // Android 13+: sem esta permissão a música continua, só a notificação fica oculta.
+  if(Build.VERSION.SDK_INT<33||askedNotifications)return;
+  askedNotifications=true;
+  if(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+   requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFY_REQUEST);
+ }
  @Override public void onBackPressed(){if(web.canGoBack()) web.goBack();else super.onBackPressed();}
  @Override protected void onSaveInstanceState(Bundle state){web.saveState(state);super.onSaveInstanceState(state);}
  @Override protected void onDestroy(){
+  try{unregisterReceiver(playbackCommands);}catch(IllegalArgumentException ignored){}
+  PlaybackService.stop(this);
   releaseRecognizer();
   if(speech!=null){speech.stop();speech.shutdown();speech=null;}
   web.destroy();super.onDestroy();

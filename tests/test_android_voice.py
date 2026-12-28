@@ -16,8 +16,10 @@ class AndroidVoiceBridgeTests(unittest.TestCase):
 
     def test_bridge_is_limited_to_player_main_frame(self):
         self.assertIn("implementation 'androidx.webkit:webkit:", GRADLE)
-        self.assertIn('private static final String ORIGIN="https://server.taila400aa.ts.net";', ACTIVITY)
-        self.assertIn('WebViewCompat.addWebMessageListener(web,"AggilliVoice",Collections.singleton(ORIGIN),', ACTIVITY)
+        # 28/12/2026: o app abre o servidor pelo nome atual (tuntum); o antigo (server) segue aceito.
+        self.assertIn('private static final String HOST="tuntum.taila400aa.ts.net";', ACTIVITY)
+        self.assertIn('"https://"+HOST,"https://server.taila400aa.ts.net"));', ACTIVITY)
+        self.assertIn('WebViewCompat.addWebMessageListener(web,"AggilliVoice",ORIGINS,', ACTIVITY)
         self.assertIn("if(!isMainFrame||message.getData()==null)return;", ACTIVITY)
         self.assertNotIn("addJavascriptInterface", ACTIVITY)
 

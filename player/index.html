@@ -616,7 +616,7 @@ main{
 </head>
 <body>
 <main>
- <div class="app-head"><img class="app-logo" src="aggilli-music-logo.jpg?v=b25dabf" alt="Logomarca oficial Aggilli Music" width="72" height="72"><div><strong>AGGILLI MUSIC</strong><small><span id="playerRelease">v1.1.2</span> · <span id="totalTracks">36</span> FAIXAS</small></div></div>
+ <div class="app-head"><img class="app-logo" src="aggilli-music-logo.jpg?v=b25dabf" alt="Logomarca oficial Aggilli Music" width="72" height="72"><div><strong>AGGILLI MUSIC</strong><small><span id="playerRelease">v1.2.0</span> · <span id="totalTracks">36</span> FAIXAS</small></div></div>
  <section class="player" aria-label="Reprodutor de música">
   <div class="receiver-display">
   <div class="now-label">REPRODUZINDO AGORA</div>
@@ -2757,6 +2757,41 @@ fetch('catalogo.json',{cache:'no-store'})
   }
   ['play','pause','ended','emptied','durationchange','loadedmetadata'].forEach(ev=>document.addEventListener(ev,update,true));
   setInterval(update,1000);update();
+})();
+</script>
+<script>
+/* AGGILLI_ANDROID_BACKGROUND_V1: no app Android, avisa o serviço nativo quando há som
+   (para manter a música tocando em segundo plano) e obedece aos botões da notificação.
+   No navegador comum window.AggilliPlayback não existe e nada disto roda. */
+(function(){
+  const bridge=window.AggilliPlayback;
+  if(!bridge||typeof bridge.postMessage!=='function')return;
+  const audioEl=document.getElementById('audio'),videoEl=document.getElementById('cloudVideo');
+  let last='';
+  function current(){try{return typeof activeMedia==='function'?activeMedia():audioEl}catch(_){return audioEl}}
+  function report(){
+    const m=current();
+    const playing=!!m&&!m.paused&&!m.ended;
+    const title=((document.getElementById('now')||{}).textContent||'Aggilli Music').trim().slice(0,120);
+    const msg=JSON.stringify({type:'state',playing,title});
+    if(msg===last)return;
+    last=msg;
+    try{bridge.postMessage(msg)}catch(_){}
+  }
+  [audioEl,videoEl].forEach(el=>{if(el)['play','playing','pause','ended','emptied'].forEach(ev=>el.addEventListener(ev,report))});
+  const now=document.getElementById('now');
+  if(now&&window.MutationObserver)new MutationObserver(report).observe(now,{childList:true,characterData:true,subtree:true});
+  bridge.onmessage=event=>{
+    const cmd=String(event.data||'');
+    try{
+      if(cmd==='toggle')togglePlayPause();
+      else if(cmd==='next')nextTrack();
+      else if(cmd==='previous')previousTrack();
+      else if(cmd==='stop')stopAudio();
+    }catch(_){}
+    setTimeout(report,300);
+  };
+  report();
 })();
 </script>
 </body>
