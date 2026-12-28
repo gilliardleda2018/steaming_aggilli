@@ -504,17 +504,62 @@ main{
 }
 .music-controls #radioBtn{color:#b01d14!important;letter-spacing:.08em}
 .favorite-track[aria-pressed="true"]{color:#d48a00!important}
-/* Barra de posição como dial de sintonia: escala com marcas e agulha vermelha. */
+/* AGGILLI_TUNER_DIAL_V1: a barra de posição fica dentro de um dial FM/AM iluminado.
+   O #seek continua sendo o mesmo input range (arrastar = mudar a posição); só o visual mudou. */
+.tuner-dial{position:relative;margin:12px 0 6px;padding:6px 6px 5px;background:#151817;border-radius:3px;box-shadow:inset 0 2px 5px #000,0 1px #fff9}
+.tuner-glass{position:relative;height:66px;padding:0 44px;border-radius:2px;overflow:hidden;
+ background:linear-gradient(180deg,#0b1416,#132327 45%,#0b1416),#0b1416;box-shadow:inset 0 0 18px #000,inset 0 0 0 1px #2c3a3d}
+.tuner-glass::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 120%,#ffb24a33,transparent 60%),linear-gradient(170deg,#ffffff1c,transparent 40%)}
+.dial-row{position:absolute;left:44px;right:44px;display:flex;justify-content:space-between;align-items:center;
+ font:700 10px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.02em;color:#d9ecef;text-shadow:0 0 4px #9fe7ff66}
+.dial-row.fm{top:8px}.dial-row.am{bottom:8px;color:#f3c77b;text-shadow:0 0 4px #ffb24a66;font-size:9px}
+.dial-row span{width:0;min-width:0;display:flex;justify-content:center;white-space:nowrap}
+.dial-band{position:absolute;top:0;bottom:0;display:grid;align-content:space-between;padding:8px 0;font:800 9px/1 Arial,sans-serif;letter-spacing:.08em}
+.dial-band.left{left:8px;color:#9fe7ff}.dial-band.right{right:8px;text-align:right;color:#9fe7ff}
+.dial-band i{font-style:normal;color:#f3c77b}
+.dial-ticks{position:absolute;left:44px;right:44px;top:24px;height:18px;pointer-events:none;
+ background:
+  repeating-linear-gradient(90deg,#d9ecefcc 0 1px,transparent 1px 10%) 0 0/100% 9px no-repeat,
+  repeating-linear-gradient(90deg,#d9ecef66 0 1px,transparent 1px 2%) 0 0/100% 5px no-repeat,
+  repeating-linear-gradient(90deg,#f3c77b88 0 1px,transparent 1px 2%) 0 100%/100% 5px no-repeat;
+ border-top:1px solid #d9ecef55;border-bottom:1px solid #f3c77b44}
 #seek{
- -webkit-appearance:none;appearance:none;height:26px;margin:12px 0 4px!important;border-radius:2px;
- background:repeating-linear-gradient(90deg,#5d655f 0 1px,transparent 1px 10%) 0 100%/100% 7px no-repeat,
-  repeating-linear-gradient(90deg,#8f978f 0 1px,transparent 1px 2%) 0 100%/100% 4px no-repeat,#1a1d1c;
- box-shadow:inset 0 2px 4px #000;
+ position:absolute!important;left:44px;right:44px;top:6px;width:calc(100% - 100px)!important;height:66px!important;margin:0 0 0 6px!important;
+ -webkit-appearance:none;appearance:none;background:transparent!important;box-shadow:none!important;border:0!important;cursor:ew-resize;z-index:2;
 }
-#seek::-webkit-slider-runnable-track{height:26px;background:transparent}
-#seek::-moz-range-track{height:26px;background:transparent}
-#seek::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:26px;background:#ff3b2f;border:0;border-radius:0;box-shadow:0 0 6px #ff3b2fcc}
-#seek::-moz-range-thumb{width:4px;height:26px;background:#ff3b2f;border:0;border-radius:0;box-shadow:0 0 6px #ff3b2fcc}
+#seek:disabled{cursor:default}
+#seek::-webkit-slider-runnable-track{height:66px;background:transparent}
+#seek::-moz-range-track{height:66px;background:transparent}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height:66px;background:linear-gradient(#ff6a5c,#ff2a1c 50%,#ff6a5c);border:0;border-radius:1px;box-shadow:0 0 6px #ff3b2f,0 0 14px #ff3b2f88}
+#seek::-moz-range-thumb{width:3px;height:66px;background:linear-gradient(#ff6a5c,#ff2a1c 50%,#ff6a5c);border:0;border-radius:1px;box-shadow:0 0 6px #ff3b2f,0 0 14px #ff3b2f88}
+#seek:focus-visible{outline:0!important}
+.tuner-dial:focus-within .tuner-glass{box-shadow:inset 0 0 18px #000,inset 0 0 0 2px #3bff9d}
+/* Rádio ao vivo não tem posição: a agulha para numa estação fixa (98 MHz). */
+.dial-station{position:absolute;top:0;bottom:0;left:calc(50% - 1px);width:3px;display:none;z-index:1;
+ background:linear-gradient(#ff6a5c,#ff2a1c 50%,#ff6a5c);box-shadow:0 0 6px #ff3b2f,0 0 14px #ff3b2f88}
+.tuner-dial.live .dial-station{display:block}
+.tuner-dial.live #seek::-webkit-slider-thumb{opacity:0}
+.tuner-dial.live #seek::-moz-range-thumb{opacity:0}
+.tuner-lamps{display:flex;align-items:center;gap:12px;padding:5px 4px 0;font:800 8px/1 Arial,sans-serif;letter-spacing:.18em;color:#6c726f}
+.lamp{display:flex;align-items:center;gap:5px}
+.lamp::before{content:"";width:8px;height:8px;border-radius:50%;background:#3a1c14;box-shadow:inset 0 1px 1px #000}
+.tuner-dial.on .lamp-tuned::before{background:#3bff9d;box-shadow:0 0 6px #3bff9d}
+.tuner-dial.on .lamp-stereo::before{background:#ffb02e;box-shadow:0 0 6px #ffb02e}
+.tuner-dial.live .lamp-live::before{background:#ff3b2f;box-shadow:0 0 6px #ff3b2f}
+.tuner-dial.on .lamp-tuned,.tuner-dial.on .lamp-stereo,.tuner-dial.live .lamp-live{color:#c9d1ce}
+.dial-brand{margin-left:auto;color:#8b928f}
+@media(max-width:600px){
+ .tuner-glass{height:60px;padding:0 30px}
+ .dial-row,.dial-ticks{left:30px;right:30px}
+ .dial-row{font-size:8px}.dial-row.am{font-size:7px}
+ .dial-row.fm span:nth-child(even),.dial-row.am span:nth-child(even){visibility:hidden}
+ .dial-band{font-size:7px}.dial-band.left{left:5px}.dial-band.right{right:5px}
+ #seek{left:30px;right:30px;width:calc(100% - 72px)!important;height:60px!important}
+ #seek::-webkit-slider-runnable-track,#seek::-moz-range-track{height:60px}
+ #seek::-webkit-slider-thumb{height:60px}#seek::-moz-range-thumb{height:60px}
+ .tuner-lamps{gap:8px;font-size:7px;letter-spacing:.12em}
+}
 /* Rótulos da placa: caixa alta espaçada, tinta escura. */
 .aggilli-sound,.aggilli-volume-line label,.receiver-tools,.aggilli-eq-bands label,.playlist-controls label,#aggilliDjPanel label,#aggilliDjPanel summary{
  color:#2a302e!important;letter-spacing:.16em;text-transform:uppercase;font-size:10px}
@@ -532,6 +577,26 @@ main{
  .aggilli-spectrum-caption,#aggilliSpectrumState{letter-spacing:.1em;font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){.music-controls button:active{transform:none}}
+/* AGGILLI_TONE_KNOBS_V1: knobs pequenos de tonalidade ao lado do volume. */
+.aggilli-volume-line{grid-template-columns:auto 1fr auto auto!important}
+.volume-dial{grid-column:4!important}
+.tone-dials{grid-column:3;grid-row:1 / span 2;align-self:center;display:flex;gap:14px;padding:10px 12px 8px;margin-left:8px;
+ border:1px solid #9ca19f;border-radius:2px;box-shadow:inset 0 1px #fff,0 1px #fff8}
+.tone-dial{display:grid;justify-items:center;gap:4px}
+.tone-dial .rotary-dial{--size:52px;background:repeating-conic-gradient(from -135deg,#303b3d 0deg 1.5deg,transparent 1.5deg 27deg);
+ -webkit-mask:radial-gradient(circle,#000 70%,transparent 71%);mask:radial-gradient(circle,#000 70%,transparent 71%)}
+.tone-dial .rotary-dial::before{content:"";position:absolute;left:calc(50% - 1px);top:-1px;width:2px;height:6px;background:#b01d14}
+.tone-dial .rotary-cap{inset:6px}
+.tone-dial .rotary-cap::after{top:4px;height:30%}
+.tone-label{font:800 9px/1 Arial,sans-serif;letter-spacing:.16em;color:#2a302e}
+.tone-dial output{font:700 10px/1 ui-monospace,monospace;color:#1f2523;min-width:2.5em;text-align:center}
+@media(max-width:600px){
+ .aggilli-volume-line{grid-template-columns:auto 1fr auto!important}
+ .volume-dial{grid-column:3!important}
+ .tone-dials{grid-column:1 / -1;grid-row:3;justify-content:space-around;margin:8px 0 0}
+ .vu-meters{grid-row:4!important}
+ .tone-dial .rotary-dial{--size:48px}
+}
 /* AGGILLI_VU_METERS_V1: dois VU meters âmbar no espaço livre da placa, como no amplificador da referência. */
 .vu-meters{grid-column:1 / 3;grid-row:2;justify-self:center;align-self:center;display:grid;grid-template-columns:repeat(2,minmax(0,190px));gap:10px;
  padding:9px 10px 6px;margin:6px 0 2px;background:#1b1e1d;border-radius:2px;box-shadow:inset 0 2px 5px #000,0 1px #fff8;width:100%;max-width:420px}
@@ -559,7 +624,19 @@ main{
   <div class="now-meta"><span id="nowGenre">Aggilli Music</span><span id="timeDisplay">00:00 / 00:00</span></div>
   <div id="aggilliSpectrumDisplay" class="aggilli-spectrum-wrap" aria-label="Visualizador de espectro de áudio"><canvas id="aggilliSpectrum" aria-hidden="true"></canvas><div class="aggilli-spectrum-caption">SPECTRUM ANALYZER <span id="aggilliSpectrumState">AGGILLI MUSIC</span></div></div>
   </div>
-  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posição da música">
+  <!-- AGGILLI_TUNER_DIAL_V1: dial FM/AM em volta da barra de posição (mesmo input #seek). -->
+  <div class="tuner-dial" id="aggilliTunerDial">
+   <div class="tuner-glass" aria-hidden="true">
+    <div class="dial-band left"><span>FM</span><i>AM</i></div>
+    <div class="dial-row fm"><span>88</span><span>90</span><span>92</span><span>94</span><span>96</span><span>98</span><span>100</span><span>102</span><span>104</span><span>106</span><span>108</span></div>
+    <div class="dial-ticks"></div>
+    <div class="dial-row am"><span>530</span><span>600</span><span>700</span><span>800</span><span>900</span><span>1000</span><span>1100</span><span>1200</span><span>1300</span><span>1400</span><span>1600</span></div>
+    <div class="dial-band right"><span>MHz</span><i>kHz</i></div>
+    <span class="dial-station"></span>
+   </div>
+   <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posição da música">
+   <div class="tuner-lamps" aria-hidden="true"><span class="lamp lamp-tuned">TUNED</span><span class="lamp lamp-stereo">STEREO</span><span class="lamp lamp-live">ON AIR</span><span class="dial-brand">AGGILLI · FM STEREO / AM</span></div>
+  </div>
   <div class="music-controls">
    <button id="shuffleBtn" onclick="toggleShuffle()" title="Aleatório" aria-label="Aleatório">⤨</button>
    <button onclick="previousTrack()" title="Anterior" aria-label="Anterior">⏮</button>
@@ -572,6 +649,12 @@ main{
 <div class="aggilli-sound" aria-label="Volume e equalizador">
   <div class="aggilli-volume-line">
     <button type="button" id="aggilliMute" aria-label="Silenciar" title="Silenciar">🔊</button>
+    <!-- AGGILLI_TONE_KNOBS_V1: grave, médio e agudo. Movem os grupos de faixas do mesmo equalizador. -->
+    <div class="tone-dials" role="group" aria-label="Controles de tonalidade">
+     <div class="tone-dial"><span class="rotary-dial"><span class="rotary-cap" aria-hidden="true"></span><input id="aggilliToneBass" type="range" min="-12" max="12" step="1" value="0" aria-label="Graves"></span><span class="tone-label">GRAVE</span><output id="aggilliToneBassValue" for="aggilliToneBass">0</output></div>
+     <div class="tone-dial"><span class="rotary-dial"><span class="rotary-cap" aria-hidden="true"></span><input id="aggilliToneMid" type="range" min="-12" max="12" step="1" value="0" aria-label="Médios"></span><span class="tone-label">MÉDIO</span><output id="aggilliToneMidValue" for="aggilliToneMid">0</output></div>
+     <div class="tone-dial"><span class="rotary-dial"><span class="rotary-cap" aria-hidden="true"></span><input id="aggilliToneTreble" type="range" min="-12" max="12" step="1" value="0" aria-label="Agudos"></span><span class="tone-label">AGUDO</span><output id="aggilliToneTrebleValue" for="aggilliToneTreble">0</output></div>
+    </div>
     <div class="volume-dial">
       <label for="aggilliVolume">VOLUME</label>
       <span class="rotary-dial"><span class="rotary-cap" aria-hidden="true"></span><input id="aggilliVolume" type="range" min="0" max="100" step="1" value="75" aria-label="Volume"></span>
@@ -1463,6 +1546,26 @@ fetch('catalogo.json',{cache:'no-store'})
     input.addEventListener('lostpointercapture',()=>{drag=undefined;});
   }
   enableDial(volume);
+  // AGGILLI_TONE_KNOBS_V1 — grave (≤125 Hz), médio (≤2 kHz) e agudo (>2 kHz), mesma divisão dos presets.
+  function toneGroups(){return [['aggilliToneBass',hz=>hz<=125],['aggilliToneMid',hz=>hz>125&&hz<=2000],['aggilliToneTreble',hz=>hz>2000]]}
+  function syncTone(){
+    toneGroups().forEach(([id,inGroup])=>{
+      const knob=document.getElementById(id);if(!knob)return;
+      const values=frequencies.filter(inGroup).map(hz=>Number(document.getElementById('aggilliEq'+hz).value));
+      const avg=Math.round(values.reduce((a,b)=>a+b,0)/values.length);
+      knob.value=String(avg);knob.setAttribute('aria-valuetext',avg+' dB');updateDial(knob);
+      const out=document.getElementById(id+'Value');if(out)out.textContent=(avg>0?'+':'')+avg;
+    });
+  }
+  toneGroups().forEach(([id,inGroup])=>{
+    const knob=document.getElementById(id);if(!knob)return;
+    enableDial(knob);
+    knob.addEventListener('input',()=>{
+      const v=Number(knob.value);
+      preset.value='custom';save('aggilli-eq-preset','custom');
+      updateBands(frequencies.map((hz,i)=>inGroup(hz)?v:Number(bands[i].value)));
+    });
+  });
 
   function readVolume(){
     try {const raw=localStorage.getItem('aggilli-volume');if(raw===null)return 75;const v=Number(raw);return Number.isFinite(v)&&v>=0&&v<=100?v:75;}catch(e){return 75;}
@@ -1487,6 +1590,7 @@ fetch('catalogo.json',{cache:'no-store'})
       if(filters)filters[i].gain.value=values[i];
     });
     save('aggilli-eq-bands',JSON.stringify(values));
+    syncTone();
   }
   function currentBands(){return bands.map(slider=>Number(slider.value))}
   function expandBands(values){return frequencies.map(hz=>values[hz<=125?0:hz<=2000?1:2])}
@@ -2636,6 +2740,23 @@ fetch('catalogo.json',{cache:'no-store'})
   if(typeof original==='function')window.refreshNow=function(){original();update();};
  }
  update();
+})();
+</script>
+<script>
+/* AGGILLI_TUNER_DIAL_V1: TUNED/STEREO acendem quando há som; ON AIR e agulha fixa na rádio ao vivo (sem posição). */
+(function(){
+  const dial=document.getElementById('aggilliTunerDial'),seek=document.getElementById('seek');
+  if(!dial||!seek)return;
+  function update(){
+    let m=null;
+    try{m=typeof activeMedia==='function'?activeMedia():document.getElementById('audio')}catch(e){m=document.getElementById('audio')}
+    const playing=!!m&&!m.paused&&!m.ended;
+    const live=playing&&!(Number.isFinite(m.duration)&&m.duration>0);
+    dial.classList.toggle('on',playing);
+    dial.classList.toggle('live',live);
+  }
+  ['play','pause','ended','emptied','durationchange','loadedmetadata'].forEach(ev=>document.addEventListener(ev,update,true));
+  setInterval(update,1000);update();
 })();
 </script>
 </body>

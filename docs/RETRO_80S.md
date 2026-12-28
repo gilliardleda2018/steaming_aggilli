@@ -28,7 +28,22 @@ Só o visual do `player/index.html`. Nenhum id, função, rota, endpoint ou cont
      (ou ~7 com `prefers-reduced-motion`). Pausado, o ponteiro volta ao repouso.
    - No celular os medidores ficam numa linha própria, abaixo do volume.
    - As laterais de madeira do gabinete foram aprovadas pelo usuário e mantidas sem alteração.
-3. **Analisador de espectro** (função `frame` do `AGGILLI_SPECTRUM`): só cores e desenho. As barras passam a ser segmentadas
+3. **Dial de sintonia FM/AM (`AGGILLI_TUNER_DIAL_V1`)**, pedido para melhorar o "sintonizador" acima dos botões.
+   - O `#seek` (barra de posição) foi envolvido por `#aggilliTunerDial`: vidro iluminado, escala FM 88–108 MHz e AM 530–1600 kHz,
+     marcas, agulha vermelha (o próprio cursor do `#seek`) e luzes TUNED, STEREO e ON AIR.
+   - O input continua o mesmo: mesmo id, mesma faixa 0–1000, mesmo `aria-label` e o mesmo código de busca. Clicar ou arrastar no dial
+     muda a posição da música (verificado: clicar em 60% envia o valor 600).
+   - Um script pequeno só lê o estado da mídia ativa (`activeMedia()`): TUNED e STEREO acendem quando há som; com a rádio ao vivo
+     (sem duração), acende ON AIR e a agulha fica parada numa "estação" fixa em 98 MHz, no centro da escala.
+   - No celular, metade das etiquetas da escala é ocultada para caber.
+4. **Knobs de tonalidade GRAVE, MÉDIO e AGUDO (`AGGILLI_TONE_KNOBS_V1`)**, pedidos ao lado do volume e menores que ele.
+   - Usam o mesmo `rotary-dial` do volume (arrastar, teclado e leitor de tela iguais), em tamanho menor.
+   - Não criam um equalizador novo. Cada knob ajusta o seu grupo das 10 faixas existentes, com a mesma divisão dos presets
+     (`expandBands`): grave até 125 Hz, médio até 2 kHz, agudo acima. Mexer num knob deixa o preset como "custom" e salva como o painel EQ.
+   - O caminho inverso também vale: `updateBands()` chama `syncTone()`, então o painel EQ, os presets e o "Zerar" movem os knobs
+     (cada knob mostra a média do seu grupo). Verificado: preset Rock → knobs em +4, -2 e +4.
+   - No celular os knobs ficam numa linha própria, abaixo do volume, e os VU meters vão para a linha seguinte.
+5. **Analisador de espectro** (função `frame` do `AGGILLI_SPECTRUM`): só cores e desenho. As barras passam a ser segmentadas
    em verde fluorescente, com âmbar acima de 70% e vermelho acima de 86% da altura. O cálculo de frequências, a taxa de quadros e o
    `prefers-reduced-motion` não mudaram.
 
@@ -37,7 +52,11 @@ Só o visual do `player/index.html`. Nenhum id, função, rota, endpoint ou cont
 - Prévia local com Chrome headless (desktop 1280px e celular 390px): sem erros de JavaScript. Com áudio tocando pelo botão Rádio,
   o estado é "ÁUDIO EM TEMPO REAL" e o analisador desenha as barras segmentadas.
 - VU meters: com o som de teste tocando pelo botão Rádio, os ponteiros sobem e se mexem nos dois canais, sem erros de JavaScript.
-- Testes: `tests/test_player_retro_80s.py` (novo, com verificação dos VU meters e de que o caminho do áudio não mudou) passa. Os testes já existentes que só leem o `player/index.html` dão o mesmo
+- Dial: estados parado, tocando e rádio ao vivo conferidos por captura de tela. Clique no dial envia a posição certa.
+  Obs.: no servidor de teste local (python http.server) a busca volta ao início porque ele não aceita requisições Range;
+  o Apache/AzuraCast aceitam.
+- Knobs: arrastar o GRAVE para cima levou as faixas 32/64/125 Hz juntas para +9, sem mexer na de 250 Hz; preset vira "custom".
+- Testes: `tests/test_player_retro_80s.py` (novo, cobre tema, VU meters, dial e knobs, e confirma que o caminho do áudio não mudou) passa. Os testes já existentes que só leem o `player/index.html` dão o mesmo
   resultado antes e depois da mudança.
 - Os marcadores exigidos pelo `publish-player.sh` (`clipToggle`, `aggilliVolume`, `aggilliEq16000`, `library`) continuam presentes.
 

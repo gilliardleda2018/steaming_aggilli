@@ -41,6 +41,25 @@ class Retro80sTests(unittest.TestCase):
     def test_wood_rack_sides_are_kept(self):
         self.assertIn("border-image:var(--wood)", RETRO)
 
+    def test_tuner_dial_wraps_the_same_seek_input(self):
+        self.assertEqual(HTML.count('id="seek"'), 1)
+        dial = HTML.split('id="aggilliTunerDial"', 1)[1].split('class="tuner-lamps"', 1)[0]
+        self.assertIn('id="seek" type="range"', dial)
+        for token in ("AGGILLI_TUNER_DIAL_V1", "lamp-tuned", "lamp-stereo", "lamp-live", "dial-station"):
+            with self.subTest(token=token):
+                self.assertIn(token, HTML)
+
+    def test_tone_knobs_drive_the_existing_equalizer(self):
+        for marker in ('id="aggilliToneBass"', 'id="aggilliToneMid"', 'id="aggilliToneTreble"',
+                       "function syncTone()", "enableDial(knob)", "syncTone();"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, HTML)
+        # Mesma divisão de faixas dos presets (expandBands).
+        self.assertIn("hz<=125?0:hz<=2000?1:2", HTML)
+        self.assertIn("hz=>hz<=125]", HTML)
+        self.assertIn("hz>125&&hz<=2000]", HTML)
+        self.assertIn("hz=>hz>2000]", HTML)
+
 
 if __name__ == "__main__":
     unittest.main()
