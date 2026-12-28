@@ -58,3 +58,37 @@ journalctl -u aggilli-nextcloud-sync.service -n 40 --no-pager
 O sincronizador não faz exclusões remotas nem tenta a pasta antiga após um
 403. **Commit no GitHub não atualiza automaticamente o script em execução
 no Debian**; confirme a atualização local antes de reiniciar o serviço.
+
+## Catálogo do player após a importação automática (28/12/2026)
+
+**Problema:** o timer (a cada 15 min) importava a música nova para o AzuraCast, mas o catálogo do player
+(`/var/www/aggilli-music/catalogo.json`) só era refeito pelo botão administrativo "Sincronizar Nextcloud → AzuraCast"
+(o `queue_worker.py` chama `refresh_player_catalog.py`; o timer não chamava). Resultado: a faixa entrava na rádio, mas
+**não aparecia no player**.
+
+**Correção:**
+- `scripts/deploy-sync-code.sh` agora instala no drop-in do `aggilli-nextcloud-sync.service`
+  `ExecStartPost=-<venv> /opt/aggilli-sync/current/refresh_player_catalog.py`, e confere a instalação ao final.
+  O `-` mantém a importação como sucesso se só a atualização do catálogo falhar; o erro aparece no `journalctl`.
+- `refresh_player_catalog.py` não reescreve o arquivo nem cria backup quando o catálogo do AzuraCast não mudou
+  (evita um `catalogo.json.backup-*` a cada 15 minutos). As proteções existentes continuam: não cria o arquivo do zero
+  e recusa catálogo menor que o anterior.
+- O botão manual continua igual; a segunda atualização que ele faz vira um "Catalog unchanged".
+- Testes: `tests/test_stability.py` (catálogo inalterado não é tocado; o instalador inclui o `ExecStartPost`).
+
+**Implantação (root, no Debian):**
+```sh
+sudo bash scripts/deploy-sync-code.sh <commit>      # instala código e drop-ins
+sudo systemctl enable --now aggilli-nextcloud-sync.timer
+sudo systemctl start aggilli-nextcloud-sync.service
+journalctl -u aggilli-nextcloud-sync.service -n 30 --no-pager
+```
+Desfazer: `sudo bash scripts/deploy-sync-code.sh --rollback` (o drop-in é regravado na próxima implantação).
+
+**Observações do diagnóstico de 28/12/2026:**
+- A pasta `musicas/` tinha 63 arquivos, sem nada novo desde 22/11; todas as músicas válidas já estavam no catálogo (74 faixas,
+  16 repetidas por virem também de `musicas/musica/`).
+- Ficaram de fora só downloads incompletos do yt-dlp (`*.f251.webm`, `*.f616.mp4`, `*.temp.mp4`, `*.ytdl`) do mix
+  "Enigma Music 2026" de 2 h; não são faixas válidas.
+- O AzuraCast ficou parado de ~15/12 a 28/12; nesse período o timer não conseguia importar.
+- `AGGILLI_SYNC_MAX_FILES` padrão = 1: importa uma faixa por execução (uma a cada 15 min).

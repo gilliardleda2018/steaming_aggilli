@@ -39,6 +39,11 @@ def main():
     # smaller one; preserve the original until investigated.
     if CATALOG.exists():
         previous = json.loads(CATALOG.read_text(encoding="utf-8"))
+        # Runs after every automatic sync (every 15 min): when AzuraCast has
+        # nothing new, leave the file and its backups untouched.
+        if previous == items:
+            print(f"Catalog unchanged ({len(items)} tracks)", flush=True)
+            return
         if isinstance(previous, list) and len(items) < len(previous):
             raise RuntimeError(f"Catalog shrank from {len(previous)} to {len(items)}; refusing update")
         backup = CATALOG.with_name(

@@ -20,7 +20,11 @@ if (( EUID != 0 )); then echo 'Execute com sudo.' >&2; exit 1; fi
 
 install_dropins() {
   install -d -m 0755 /etc/systemd/system/aggilli-nextcloud-sync.service.d /etc/systemd/system/aggilli-sync-queue.service.d
-  printf '[Service]\nExecStart=\nExecStart=%s %s/current/sync.py\n' "$venv_python" "$base" \
+  # ExecStartPost: depois de cada importação (inclusive a automática do timer),
+  # atualiza o catálogo do player. O "-" mantém a importação como sucesso se só
+  # o catálogo falhar; o erro fica no journal e o botão manual o reporta.
+  printf '[Service]\nExecStart=\nExecStart=%s %s/current/sync.py\nExecStartPost=-%s %s/current/refresh_player_catalog.py\n' \
+    "$venv_python" "$base" "$venv_python" "$base" \
     >/etc/systemd/system/aggilli-nextcloud-sync.service.d/10-aggilli-sync-code.conf
   printf '[Service]\nExecStart=\nExecStart=/usr/bin/python3 %s/current/queue_worker.py\n' "$base" \
     >/etc/systemd/system/aggilli-sync-queue.service.d/10-aggilli-sync-code.conf
@@ -79,5 +83,7 @@ for unit in aggilli-nextcloud-sync.service aggilli-sync-queue.service; do
   systemctl show -p ExecStart --value "$unit" | grep -q "$base/current/" ||
     { echo "Falha: $unit não aponta para $base/current." >&2; exit 5; }
 done
+systemctl show -p ExecStartPost --value aggilli-nextcloud-sync.service | grep -q "$base/current/refresh_player_catalog.py" ||
+  { echo 'Falha: a atualização do catálogo após a importação não foi instalada.' >&2; exit 5; }
 echo "Código da sincronização implantado: $commit"
 echo "Em uso: $(readlink -f "$base/current")"
