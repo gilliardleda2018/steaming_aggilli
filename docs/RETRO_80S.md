@@ -17,7 +17,18 @@ Só o visual do `player/index.html`. Nenhum id, função, rota, endpoint ou cont
    - Teclas prateadas de tape deck (afundam ao clicar). Tecla ligada (`aria-pressed`/`.selected`) mostra LED verde no topo.
    - Barra de posição (`#seek`) desenhada como dial de sintonia, com escala e agulha vermelha. Continua sendo o mesmo `input range`.
    - Ajustes para celular (≤600px) e `prefers-reduced-motion`.
-2. **Analisador de espectro** (função `frame` do `AGGILLI_SPECTRUM`): só cores e desenho. As barras passam a ser segmentadas
+2. **VU meters L/R (`AGGILLI_VU_METERS_V1`)**, pedidos para preencher o espaço vazio entre os botões de mudo/EQ e o botão de volume.
+   - Marcação: bloco `.vu-meters` dentro de `.aggilli-volume-line`, com dois mostradores âmbar (escala -20 a +3 VU, faixa vermelha
+     acima de 0), ponteiro e LED de pico. Ids novos: `aggilliVuL`, `aggilliVuR`, `aggilliVuPeakL`, `aggilliVuPeakR`. É decorativo para
+     leitores de tela (`aria-hidden`).
+   - Áudio: `initVuMeters()` é chamada logo depois de `initSpectrum()`, no mesmo `AudioContext`. Ela pendura um divisor estéreo
+     (`ChannelSplitter`) e dois `AnalyserNode` **em paralelo** na saída do analisador existente. O caminho do som
+     (fontes → filtros do EQ → analisador → `context.destination`) **não muda**: os medidores só leem o sinal.
+   - Leitura: RMS por canal, 0 VU = -18 dBFS, balística de ~300 ms, LED de pico aceso por 400 ms acima de 0 VU, ~30 quadros/s
+     (ou ~7 com `prefers-reduced-motion`). Pausado, o ponteiro volta ao repouso.
+   - No celular os medidores ficam numa linha própria, abaixo do volume.
+   - As laterais de madeira do gabinete foram aprovadas pelo usuário e mantidas sem alteração.
+3. **Analisador de espectro** (função `frame` do `AGGILLI_SPECTRUM`): só cores e desenho. As barras passam a ser segmentadas
    em verde fluorescente, com âmbar acima de 70% e vermelho acima de 86% da altura. O cálculo de frequências, a taxa de quadros e o
    `prefers-reduced-motion` não mudaram.
 
@@ -25,7 +36,8 @@ Só o visual do `player/index.html`. Nenhum id, função, rota, endpoint ou cont
 
 - Prévia local com Chrome headless (desktop 1280px e celular 390px): sem erros de JavaScript. Com áudio tocando pelo botão Rádio,
   o estado é "ÁUDIO EM TEMPO REAL" e o analisador desenha as barras segmentadas.
-- Testes: `tests/test_player_retro_80s.py` (novo) passa. Os testes já existentes que só leem o `player/index.html` dão o mesmo
+- VU meters: com o som de teste tocando pelo botão Rádio, os ponteiros sobem e se mexem nos dois canais, sem erros de JavaScript.
+- Testes: `tests/test_player_retro_80s.py` (novo, com verificação dos VU meters e de que o caminho do áudio não mudou) passa. Os testes já existentes que só leem o `player/index.html` dão o mesmo
   resultado antes e depois da mudança.
 - Os marcadores exigidos pelo `publish-player.sh` (`clipToggle`, `aggilliVolume`, `aggilliEq16000`, `library`) continuam presentes.
 

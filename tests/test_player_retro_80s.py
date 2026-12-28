@@ -30,6 +30,17 @@ class Retro80sTests(unittest.TestCase):
         self.assertIn("AGGILLI_RETRO_80S_V1: barras segmentadas", HTML)
         self.assertIn("'#5dffb0'", HTML)
 
+    def test_vu_meters_read_the_real_audio_without_changing_its_path(self):
+        for marker in ('id="aggilliVuL"', 'id="aggilliVuR"', "function initVuMeters()", "initVuMeters();",
+                       "createChannelSplitter(2)", "analyser.connect(splitter)"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, HTML)
+        # O som continua indo do analisador direto para a saída.
+        self.assertIn("analyser.connect(context.destination)", HTML)
+
+    def test_wood_rack_sides_are_kept(self):
+        self.assertIn("border-image:var(--wood)", RETRO)
+
 
 if __name__ == "__main__":
     unittest.main()
