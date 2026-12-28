@@ -92,3 +92,20 @@ Desfazer: `sudo bash scripts/deploy-sync-code.sh --rollback` (o drop-in é regra
   "Enigma Music 2026" de 2 h; não são faixas válidas.
 - O AzuraCast ficou parado de ~15/12 a 28/12; nesse período o timer não conseguia importar.
 - `AGGILLI_SYNC_MAX_FILES` padrão = 1: importa uma faixa por execução (uma a cada 15 min).
+
+## Mixes longos e taxa do MP3 (28/12/2026)
+
+**Problema:** M4A/MP4/WebM eram convertidos sempre a 192 kbps. Acima de ~72 minutos o MP3 passa do limite de upload
+de 100 MiB (ex.: "PINK FLOYD STYLE MEDITATION²", 80 min, daria ~110 MiB) e a faixa era descartada com
+`SKIP exceeds upload limit`. Como o descarte não era registrado, o arquivo era baixado e convertido de novo a cada 15 minutos.
+
+**Correção (`sync.py`):**
+- Mede a duração com `ffprobe` e escolhe a maior taxa entre 192, 160, 128, 112, 96, 80 e 64 kbps que caiba em 95% do limite.
+  Até ~72 min continua 192 kbps; 80 min → 160 kbps (~92 MiB); 2 h → 96 kbps (~82 MiB). O log mostra `BITRATE <n> kbps ...`.
+- Acima de ~3,6 h nem 64 kbps cabe: a faixa é descartada com `SKIP too long for upload limit`.
+- Todo descarte é gravado no estado (`/var/lib/aggilli-music/nextcloud-azura-state.json`) com o etag do arquivo:
+  não é baixado de novo, mas uma nova versão do arquivo (etag diferente) é tentada outra vez.
+- O limite de 100 MiB e o padrão de 192 kbps não mudaram. MP3 enviados como MP3 não são reconvertidos.
+- Testes: `tests/test_sync_bitrate.py`.
+
+**Implantação:** `bash deploy-sync-code.sh <commit>` (mesmo procedimento da seção anterior). Desfazer: `--rollback`.

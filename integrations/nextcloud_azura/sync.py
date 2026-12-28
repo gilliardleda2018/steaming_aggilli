@@ -51,11 +51,46 @@ def importable(name):
     return Path(name).suffix.lower() in SOURCE_EXTENSIONS
 
 
-def convert_to_mp3(source, target):
-    """Extract the first audio stream of MP4, M4A or WebM as 192 kbps MP3."""
+# AzuraCast upload limit used by this deployment (unchanged).
+UPLOAD_LIMIT_BYTES = 100 * 1024**2
+# MP3 bitrates tried from best to smallest; 192 kbps stays the default.
+MP3_BITRATES_KBPS = (192, 160, 128, 112, 96, 80, 64)
+
+
+def choose_bitrate_kbps(duration_seconds):
+    """Best MP3 bitrate whose output fits the upload limit with 5% headroom.
+
+    Long mixes (e.g. 80 min) no longer exceed the limit at 192 kbps and get
+    skipped forever; they are encoded at the highest bitrate that fits.
+    Returns None when even 64 kbps would not fit (over ~3.6 h).
+    """
+    if not duration_seconds or duration_seconds <= 0:
+        return MP3_BITRATES_KBPS[0]
+    budget = UPLOAD_LIMIT_BYTES * 0.95
+    for kbps in MP3_BITRATES_KBPS:
+        if kbps * 1000 / 8 * duration_seconds <= budget:
+            return kbps
+    return None
+
+
+def media_duration_seconds(source):
+    """Duration reported by ffprobe, or None if it cannot be read."""
+    try:
+        out = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(source)],
+            check=True, timeout=120, capture_output=True, text=True,
+        ).stdout.strip()
+        return float(out)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def convert_to_mp3(source, target, kbps=192):
+    """Extract the first audio stream of MP4, M4A or WebM as MP3 (192 kbps by default)."""
     subprocess.run(
         ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source),
-         "-map", "0:a:0", "-vn", "-codec:a", "libmp3lame", "-b:a", "192k", str(target)],
+         "-map", "0:a:0", "-vn", "-codec:a", "libmp3lame", "-b:a", f"{kbps}k", str(target)],
         check=True, timeout=3600,
     )
 
@@ -163,6 +198,20 @@ def assign_playlists(azura, headers, media_id, playlist_ids=APPROVED_PLAYLISTS, 
     print(f"PLAYLISTS OK: media {media_id} -> {sorted(actual)}", flush=True)
 
 
+def save_state(state):
+    temp = STATE_FILE.with_suffix(".tmp")
+    temp.write_text(json.dumps(state, ensure_ascii=False, indent=2))
+    os.chmod(temp, 0o600)
+    os.replace(temp, STATE_FILE)
+
+
+def record_skip(state, name, etag, reason):
+    """Remember a skipped file by etag so it is not downloaded every 15 min.
+    A new version of the file (new etag) is tried again."""
+    state[name] = {"etag": etag, "skipped": reason}
+    save_state(state)
+
+
 def main():
     user = os.environ.get("AGGILLI_WEBDAV_USER")
     password = os.environ.get("AGGILLI_WEBDAV_APP_PASSWORD")
@@ -200,18 +249,30 @@ def main():
                     print(f"SKIP exists: {output}", flush=True)
                 continue
             if name in state and state[name].get("etag") == etag:
-                print(f"SKIP exists: {output}", flush=True)
+                if state[name].get("skipped"):
+                    print(f"SKIP {state[name]['skipped']} (recorded): {output}", flush=True)
+                else:
+                    print(f"SKIP exists: {output}", flush=True)
                 continue
             print(f"SYNC: {name} -> {output}", flush=True)
             with tempfile.TemporaryDirectory(prefix="aggilli-sync-") as td:
                 source = Path(td) / name
                 download(cloud, name, size, source)
                 if not name.lower().endswith(".mp3"):
+                    duration = media_duration_seconds(source)
+                    kbps = choose_bitrate_kbps(duration)
+                    if kbps is None:
+                        print(f"SKIP too long for upload limit ({duration:.0f} s): {output}", flush=True)
+                        record_skip(state, name, etag, "too long for upload limit")
+                        continue
+                    if kbps != MP3_BITRATES_KBPS[0]:
+                        print(f"BITRATE {kbps} kbps to fit upload limit ({duration:.0f} s): {output}", flush=True)
                     converted = Path(td) / output
-                    convert_to_mp3(source, converted)
+                    convert_to_mp3(source, converted, kbps)
                     source = converted
-                if source.stat().st_size > 100 * 1024**2:
+                if source.stat().st_size > UPLOAD_LIMIT_BYTES:
                     print(f"SKIP exceeds upload limit: {output}", flush=True)
+                    record_skip(state, name, etag, "exceeds upload limit")
                     continue
                 with source.open("rb") as stream:
                     response = azura.post(AZURA + "/files/upload", headers=headers, files={"file": (output, stream, "audio/mpeg")})
@@ -237,10 +298,7 @@ def main():
                 existing[key] = [{"id": media_id, "path": output, "playlists": [{"id": i} for i in APPROVED_PLAYLISTS]}]
                 imported += 1
                 state[name] = {"etag": etag, "azuracast_filename": output}
-                temp = STATE_FILE.with_suffix(".tmp")
-                temp.write_text(json.dumps(state, ensure_ascii=False, indent=2))
-                os.chmod(temp, 0o600)
-                os.replace(temp, STATE_FILE)
+                save_state(state)
                 print(f"OK: {output}", flush=True)
         print(f"FINISHED: {imported} imported (limit {limit})", flush=True)
 
