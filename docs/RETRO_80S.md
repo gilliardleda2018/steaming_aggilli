@@ -1,0 +1,35 @@
+# Visual anos 80 do Aggilli Music (AGGILLI_RETRO_80S_V1)
+
+Data: 28/12/2026. Pedido: "deixar o app com um jeitão anos 80", tendo como referência um rack de som prateado da época
+(gabinete de madeira, aparelhos de alumínio escovado, visores verdes fluorescentes, VU/analisador de barras).
+
+## O que mudou
+
+Só o visual do `player/index.html`. Nenhum id, função, rota, endpoint ou controle foi criado, removido ou renomeado.
+
+1. **Bloco CSS `AGGILLI_RETRO_80S_V1`**, inserido como último `<style>` antes de `</head>`, para prevalecer sobre os
+   blocos anteriores (`Brushed-aluminum stereo faceplates`, `Rotary controls`, `AGGILLI_RETRO_LOWER_DECK_V1`), que continuam no arquivo.
+   - Gabinete com laterais de madeira (`main`).
+   - Placas de alumínio claro com chanfro, parafusos nos cantos e etiquetas de modelo via `::before`
+     (`Stereo Integrated Receiver AR-1985`, `Programmable DJ Selector DJ-80`, `Memory Program Queue MQ-80`, `Cloud Link Interface CL-82`, `Library Recording Deck RD-84`).
+   - LED vermelho de força (`.player::after`).
+   - Visores VFD: vidro verde-escuro e texto fósforo verde com brilho (display principal, lista de músicas, buscas, campos e status).
+   - Teclas prateadas de tape deck (afundam ao clicar). Tecla ligada (`aria-pressed`/`.selected`) mostra LED verde no topo.
+   - Barra de posição (`#seek`) desenhada como dial de sintonia, com escala e agulha vermelha. Continua sendo o mesmo `input range`.
+   - Ajustes para celular (≤600px) e `prefers-reduced-motion`.
+2. **Analisador de espectro** (função `frame` do `AGGILLI_SPECTRUM`): só cores e desenho. As barras passam a ser segmentadas
+   em verde fluorescente, com âmbar acima de 70% e vermelho acima de 86% da altura. O cálculo de frequências, a taxa de quadros e o
+   `prefers-reduced-motion` não mudaram.
+
+## Verificação
+
+- Prévia local com Chrome headless (desktop 1280px e celular 390px): sem erros de JavaScript. Com áudio tocando pelo botão Rádio,
+  o estado é "ÁUDIO EM TEMPO REAL" e o analisador desenha as barras segmentadas.
+- Testes: `tests/test_player_retro_80s.py` (novo) passa. Os testes já existentes que só leem o `player/index.html` dão o mesmo
+  resultado antes e depois da mudança.
+- Os marcadores exigidos pelo `publish-player.sh` (`clipToggle`, `aggilliVolume`, `aggilliEq16000`, `library`) continuam presentes.
+
+## Publicar e desfazer
+
+- Publicar: `sudo aggilli-publish-player <hash deste commit>` (backup automático em `/var/backups/aggilli-music/`).
+- Desfazer: `sudo aggilli-publish-player eed3375`, o commit anterior, idêntico ao que estava no ar.

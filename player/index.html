@@ -400,6 +400,139 @@ main{margin:26px auto;padding:14px;background:#141819;border:1px solid #4c5253;b
 .genre-card small{color:#9fb6b9}
 .genre-card.selected small{color:#b5e2e8}
 </style>
+<style>
+/* AGGILLI_RETRO_80S_V1: rack hi-fi anos 80. Somente visual: nenhum id, função ou controle muda.
+   Gabinete de madeira, placas de alumínio escovado, visores verdes fluorescentes (VFD),
+   teclas prateadas de tape deck, dial de sintonia no lugar da barra de posição. */
+:root{
+ --vfd:#62ffb4;--vfd-dim:#2f8f68;--vfd-glow:0 0 4px #62ffb4aa,0 0 11px #2bff9a55;
+ --wood:linear-gradient(90deg,#5a3418,#8a5a2f 18%,#a4703c 35%,#7c4c24 55%,#a06a36 78%,#6a3d1c);
+ --silver:repeating-linear-gradient(90deg,#ffffff14 0 1px,#0000000b 1px 2px),linear-gradient(180deg,#eceeec,#c9cdcb 48%,#b9bdbb 52%,#dadcd9);
+ --key:linear-gradient(180deg,#fbfbf8,#dcdedb 45%,#c3c6c3 55%,#e6e7e3);
+ --vfd-glass:radial-gradient(ellipse at 50% 0%,#0f2a22,#061310 60%,#040b09);
+}
+body{background:radial-gradient(ellipse at top,#3a2f27,#15110e 70%)}
+/* Gabinete: laterais de madeira e fundo escuro, como um rack de som. */
+main{
+ background:#1a1613;border:0;border-radius:4px;padding:16px 22px;
+ box-shadow:inset 14px 0 0 -2px #0000,inset -14px 0 0 -2px #0000,0 30px 70px #000c;
+ position:relative;
+ border-left:16px solid transparent;border-right:16px solid transparent;
+ border-image:var(--wood) 1;border-image-slice:1;border-image-width:0 16px;border-image-outset:0;
+ border-top:10px solid #6a3d1c;border-bottom:10px solid #6a3d1c;
+}
+/* Placas: alumínio claro com chanfro, parafusos nos cantos e etiqueta de modelo. */
+.app-head,.player,.library-bar,#aggilliDjPanel,#aggilliQueuePanel,#aggilliSyncCloudPanel,#aggilliUploadPanel{
+ background:
+  radial-gradient(circle at 9px 9px,#7d8381 0 2px,#e9ebe8 2.5px 3.5px,transparent 4px),
+  radial-gradient(circle at calc(100% - 9px) 9px,#7d8381 0 2px,#e9ebe8 2.5px 3.5px,transparent 4px),
+  radial-gradient(circle at 9px calc(100% - 9px),#7d8381 0 2px,#e9ebe8 2.5px 3.5px,transparent 4px),
+  radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#7d8381 0 2px,#e9ebe8 2.5px 3.5px,transparent 4px),
+  var(--silver)!important;
+ border:1px solid #f7f8f6!important;border-bottom:2px solid #5d6260!important;border-right-color:#8a8f8d!important;
+ border-radius:2px!important;box-shadow:0 1px 0 #fff inset,0 4px 0 #0e0c0b,0 6px 10px #000a!important;
+ position:relative;margin-bottom:12px;
+}
+.player,#aggilliDjPanel,#aggilliQueuePanel,#aggilliSyncCloudPanel,#aggilliUploadPanel{padding-top:30px!important}
+/* Etiquetas de modelo, em letras pequenas, como na placa dos aparelhos. */
+.player::before,#aggilliDjPanel::before,#aggilliQueuePanel::before,#aggilliSyncCloudPanel::before,#aggilliUploadPanel::before{
+ position:absolute;top:9px;left:22px;font:700 9px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.22em;
+ color:#3d4442;text-transform:uppercase;text-shadow:0 1px #fff;pointer-events:none;
+}
+.player::before{content:"Aggilli · Stereo Integrated Receiver  AR-1985"}
+#aggilliDjPanel::before{content:"Programmable DJ Selector  DJ-80"}
+#aggilliQueuePanel::before{content:"Memory Program Queue  MQ-80"}
+#aggilliSyncCloudPanel::before{content:"Cloud Link Interface  CL-82"}
+#aggilliUploadPanel::before{content:"Library Recording Deck  RD-84"}
+/* LED de força vermelho no canto da placa principal. */
+.player::after{
+ content:"POWER";position:absolute;top:8px;right:22px;padding-right:14px;font:700 8px/11px Arial,sans-serif;letter-spacing:.18em;color:#3d4442;
+ background:radial-gradient(circle at calc(100% - 4px) 50%,#ff3b2f 0 3px,#ff3b2f55 4px,transparent 6px);pointer-events:none;
+}
+.app-head{border-top:0!important}
+.app-head strong{font:800 20px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.32em;color:#20252a;text-shadow:0 1px #fff}
+.app-head small{letter-spacing:.2em;color:#4a524f!important}
+.app-logo{border:2px solid #9ea3a1;box-shadow:inset 0 0 0 1px #fff,0 2px 4px #0007}
+/* Visores VFD: vidro verde-escuro e texto fósforo verde com brilho. */
+.receiver-display,#library,#aggilliDjPanel input,#aggilliUploadPanel input[type="file"],#search,.playlist-controls input,.playlist-controls select,
+#aggilliDjStatus,#aggilliQueueStatus,#aggilliSyncCloudStatus,#aggilliUploadStatus,#aggilliDjResults,#aggilliQueueItems,#aggilliDjCommercialResults:not(:empty),
+.voice-panel,.clip-panel{
+ background:var(--vfd-glass)!important;border:2px solid #2b2f2e!important;border-top-color:#121514!important;
+ box-shadow:inset 0 3px 12px #000,inset 0 0 0 1px #0f3a2c!important;border-radius:2px!important;
+}
+.receiver-display{padding:14px 16px 4px}
+.now-label,.aggilli-spectrum-caption,#aggilliSpectrumState{color:var(--vfd)!important;text-shadow:var(--vfd-glow);letter-spacing:.25em}
+.now-line{color:#c9ffe6;text-shadow:var(--vfd-glow);font-family:ui-monospace,"DejaVu Sans Mono",monospace;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.now-meta,#nowGenre{color:var(--vfd-dim)!important}
+#timeDisplay{color:var(--vfd)!important;text-shadow:var(--vfd-glow);font-size:15px;letter-spacing:.12em}
+.aggilli-spectrum-wrap{background:#040b09!important;border:1px solid #0f3a2c!important}
+#aggilliDjPanel input,#search,.playlist-controls input,.playlist-controls select,
+#aggilliDjPanel #aggilliDjStatus,#aggilliQueuePanel #aggilliQueueStatus,#aggilliSyncCloudPanel #aggilliSyncCloudStatus,#aggilliUploadPanel #aggilliUploadStatus,
+#aggilliUploadPanel input[type="file"]{color:var(--vfd)!important;text-shadow:0 0 5px #62ffb466}
+#aggilliDjPanel input::placeholder,#search::placeholder,.playlist-controls input::placeholder{color:#2f8f68!important;text-shadow:none}
+:is(#aggilliDjResults,#aggilliQueueItems,#aggilliDjCommercialResults) strong,#aggilliDjPanel #aggilliDjResults,#aggilliQueuePanel #aggilliQueueItems{color:#c9ffe6!important}
+:is(#aggilliDjResults,#aggilliQueueItems,#aggilliDjCommercialResults) :is(div,span,small,p){color:#3fbf8a!important}
+/* Lista de músicas dentro do visor. */
+#library .winamp-row,#library .winamp-row:nth-child(even){background:transparent!important;border-bottom:1px solid #0e2a21!important}
+#library .winamp-row:hover{background:#0c2a20!important}
+#library .winamp-row.active{background:#0f3628!important}
+.winamp-info strong{color:#bff5dc!important}
+.winamp-info small{color:#3f9f78!important}
+.winamp-number,.winamp-duration{color:var(--vfd)!important;text-shadow:0 0 4px #62ffb455}
+.winamp-row.active .winamp-info strong,.winamp-row.active .winamp-number{color:var(--vfd)!important;text-shadow:var(--vfd-glow)}
+.list-head{letter-spacing:.2em!important}
+/* Teclas de tape deck: prateadas, com símbolo escuro e afundamento ao apertar. */
+.music-controls button,.receiver-tools button,.receiver-tools select,.aggilli-sound button,.aggilli-eq-top select,
+:is(#aggilliDjPanel,#aggilliQueuePanel,#aggilliSyncCloudPanel,#aggilliUploadPanel) button,
+.genre-card,.genre-card:hover,.genre-card.selected,.library-views button,.playlist-controls button,.favorite-track,.playlist-track,
+#aggilliUploadPanel input[type="file"]::file-selector-button{
+ background:var(--key)!important;color:#1d2221!important;border:1px solid #6d7370!important;border-bottom:3px solid #575c5a!important;
+ border-radius:2px!important;box-shadow:inset 0 1px #fff,0 2px 2px #0006!important;text-shadow:0 1px #fff;font-weight:700;
+}
+.genre-card small{color:#4a524f!important}
+.music-controls button:active,.receiver-tools button:active,.library-views button:active,
+:is(#aggilliDjPanel,#aggilliQueuePanel,#aggilliSyncCloudPanel,#aggilliUploadPanel) button:active,.genre-card:active{
+ border-bottom-width:1px!important;transform:translateY(2px);box-shadow:inset 0 2px 3px #0004!important;
+}
+.music-controls{gap:3px;padding:6px;background:#1b1e1d;border-radius:2px;box-shadow:inset 0 2px 4px #000;width:max-content;max-width:100%;margin:8px auto 0}
+.music-controls button{min-width:46px;min-height:40px;font-size:16px}
+.music-controls .main-play{width:58px}
+/* Tecla ligada: LED verde aceso, como no aparelho. */
+.genre-card.selected,.library-views button[aria-pressed="true"],#aggilliDjPanel [aria-pressed="true"],
+.music-controls [aria-pressed="true"],.receiver-tools [aria-pressed="true"]{
+ outline:0!important;box-shadow:inset 0 3px 0 #3bff9d,inset 0 4px 6px #3bff9d55,0 2px 2px #0006!important;color:#0d3a26!important;
+}
+.music-controls #radioBtn{color:#b01d14!important;letter-spacing:.08em}
+.favorite-track[aria-pressed="true"]{color:#d48a00!important}
+/* Barra de posição como dial de sintonia: escala com marcas e agulha vermelha. */
+#seek{
+ -webkit-appearance:none;appearance:none;height:26px;margin:12px 0 4px!important;border-radius:2px;
+ background:repeating-linear-gradient(90deg,#5d655f 0 1px,transparent 1px 10%) 0 100%/100% 7px no-repeat,
+  repeating-linear-gradient(90deg,#8f978f 0 1px,transparent 1px 2%) 0 100%/100% 4px no-repeat,#1a1d1c;
+ box-shadow:inset 0 2px 4px #000;
+}
+#seek::-webkit-slider-runnable-track{height:26px;background:transparent}
+#seek::-moz-range-track{height:26px;background:transparent}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:26px;background:#ff3b2f;border:0;border-radius:0;box-shadow:0 0 6px #ff3b2fcc}
+#seek::-moz-range-thumb{width:4px;height:26px;background:#ff3b2f;border:0;border-radius:0;box-shadow:0 0 6px #ff3b2fcc}
+/* Rótulos da placa: caixa alta espaçada, tinta escura. */
+.aggilli-sound,.aggilli-volume-line label,.receiver-tools,.aggilli-eq-bands label,.playlist-controls label,#aggilliDjPanel label,#aggilliDjPanel summary{
+ color:#2a302e!important;letter-spacing:.16em;text-transform:uppercase;font-size:10px}
+.aggilli-volume-line output,.receiver-tools output{color:#1f2523!important}
+.library-bar #libraryHeading{text-transform:uppercase;letter-spacing:.22em;font-size:12px;color:#20252a}
+.playlist-controls,.playlist-controls label{color:#c9b9a6!important}
+:focus-visible{outline:2px solid #3bff9d!important;outline-offset:2px}
+@media(max-width:600px){
+ main{border-left-width:8px;border-right-width:8px;border-image-width:0 8px;padding:10px 8px;border-top-width:6px;border-bottom-width:6px}
+ .player::before,#aggilliDjPanel::before,#aggilliQueuePanel::before,#aggilliSyncCloudPanel::before,#aggilliUploadPanel::before{left:16px;font-size:7px;letter-spacing:.14em}
+ .player::after{right:14px}
+ .music-controls button{min-width:38px;padding:6px}
+ .music-controls .main-play{width:48px}
+ .app-head strong{font-size:15px;letter-spacing:.22em}
+ .aggilli-spectrum-caption,#aggilliSpectrumState{letter-spacing:.1em;font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){.music-controls button:active{transform:none}}
+</style>
 </head>
 <body>
 <main>
@@ -1397,8 +1530,8 @@ fetch('catalogo.json',{cache:'no-store'})
        const w=Math.round(rect.width*dpr),h=Math.round(rect.height*dpr);
        if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
        ctx.clearRect(0,0,w,h);
-       ctx.fillStyle='#0d171b';ctx.fillRect(0,0,w,h);
-       ctx.strokeStyle='rgba(66,125,82,.12)';ctx.lineWidth=dpr;
+       ctx.fillStyle='#040b09';ctx.fillRect(0,0,w,h);
+       ctx.strokeStyle='rgba(98,255,180,.07)';ctx.lineWidth=dpr;
        for(let y=0;y<h;y+=24*dpr){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
        const active=context.state==='running'&&!activePlayer().paused;
        if(active)analyser.getByteFrequencyData(bins);else bins.fill(0);
@@ -1418,15 +1551,18 @@ fetch('catalogo.json',{cache:'no-store'})
          const level=active?Math.pow(energy/255,1.4):0;
          const bh=level*maxH;
          const x=i*slot+1*dpr;
-         // Âmbar nos graves, ciano nos médios e violeta nos agudos.
-         const hue=frequency<250?36:frequency<2500?185:278;
+         // AGGILLI_RETRO_80S_V1: barras segmentadas em verde fluorescente (VFD), topo âmbar/vermelho.
+         const seg=5*dpr,gap=2*dpr;
          if(bh>1){
-           ctx.fillStyle='hsl('+hue+' 79% '+(43+level*23)+'%)';
-           ctx.fillRect(x,h-bh,barW,bh);
+           for(let y=0;y<bh;y+=seg+gap){
+             const top=h-y-seg,ratio=y/maxH;
+             ctx.fillStyle=ratio>.86?'#ff4b3a':ratio>.7?'#ffc44a':'#5dffb0';
+             ctx.fillRect(x,top,barW,Math.min(seg,bh-y));
+           }
          }
          peaks[i]=Math.max(bh,(peaks[i]||0)-2.3*dpr);
          if(peaks[i]>2){
-           ctx.fillStyle='hsl('+hue+' 86% 77%)';
+           ctx.fillStyle='#d8ffe9';
            ctx.fillRect(x,h-peaks[i]-3*dpr,barW,2*dpr);
          }
        }
